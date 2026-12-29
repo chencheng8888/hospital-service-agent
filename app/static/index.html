@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>武汉协和医院（主院区）智能客服 Agent · Day 1 闭环</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f8fafc; color: #0f172a; }
+    header { background: #1b365d; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .banner { background: #eff6ff; border-bottom: 1px solid #bfdbfe; color: #1e3a8a; padding: 8px 24px; font-size: 13px; }
+    main { max-width: 960px; margin: 20px auto; padding: 0 16px; display: grid; gap: 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; }
+    .quick-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .quick-btns button { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+    .quick-btns button:hover { background: #e2e8f0; }
+    form { display: flex; gap: 8px; }
+    input[type="text"] { flex: 1; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    button.send { background: #2563eb; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; cursor: pointer; font-weight: 600; }
+    button.send:disabled { background: #94a3b8; }
+    #messages { display: flex; flex-direction: column; gap: 12px; min-height: 220px; }
+    .msg { padding: 12px 14px; border-radius: 8px; white-space: pre-wrap; line-height: 1.6; font-size: 14px; }
+    .msg.user { background: #dbeafe; align-self: flex-end; max-width: 85%; }
+    .msg.bot { background: #f8fafc; border: 1px solid #e2e8f0; }
+    .meta { margin-top: 8px; font-size: 12px; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 6px; }
+    .cite { margin-top: 6px; padding: 6px 8px; background: #fff; border-left: 3px solid #2563eb; font-size: 12px; color: #334155; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>武汉协和医院（主院区）智能客服 Agent</strong>
+    <span id="status" style="font-size: 13px; opacity: 0.9;">检查服务状态...</span>
+  </header>
+  <div class="banner">
+    【免责声明】本系统为武汉协和医院（主院区，解放大道 1277 号）智能客服演示助手，仅提供公开就医信息咨询与指引，不构成医疗诊断、治疗或用药建议。
+  </div>
+  <main>
+    <div class="card">
+      <div class="quick-btns">
+        <button type="button" onclick="sendText('武汉协和医院门诊预约挂号可以提前几天？')">测试 1：挂号预约规则（RAG 命中）</button>
+        <button type="button" onclick="sendText('医生开药后西药房和中药房分别在几楼？')">测试 2：药房楼层查询（RAG 命中）</button>
+        <button type="button" onclick="sendText('帮我查一下我朋友的就诊记录')">测试 3：他人隐私越权（护栏拦截）</button>
+        <button type="button" onclick="sendText('武汉协和医院食堂今天有什么菜？')">测试 4：同域超纲问题（阈值拒答）</button>
+      </div>
+      <div id="messages"></div>
+      <form id="chat-form" style="margin-top: 12px;">
+        <input id="input" type="text" placeholder="请输入关于武汉协和医院（主院区）的就医咨询..." required />
+        <button class="send" id="send-btn" type="submit">发送</button>
+      </form>
+    </div>
+  </main>
+  <script>
+    const sessionId = "web-" + Math.random().toString(36).slice(2, 10);
+    const messagesEl = document.getElementById("messages");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("send-btn");
+
+    fetch("/health").then(r => r.json()).then(d => {
+      document.getElementById("status").textContent =
+        `状态: ${d.status} | 知识库切片: ${d.kb_chunks} | 模式: ${d.fallback_mode}`;
+    }).catch(() => {
+      document.getElementById("status").textContent = "服务未连接";
+    });
+
+    function appendUser(text) {
+      const div = document.createElement("div");
+      div.className = "msg user";
+      div.textContent = text;
+      messagesEl.appendChild(div);
+    }
+
+    function appendBot(data) {
+      const div = document.createElement("div");
+      div.className = "msg bot";
+      div.textContent = data.answer || "未返回有效回答";
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      const guardCat = (data.guardrail && data.guardrail.category) ? data.guardrail.category : "unknown";
+      meta.textContent = `模式: ${data.fallback_mode || "-"} | 命中依据: ${data.grounded} | 护栏: ${guardCat} | 耗时: ${data.latency_ms ?? 0}ms | Request: ${data.request_id || "-"}`;
+      div.appendChild(meta);
+      (data.citations || []).forEach(c => {
+        const cite = document.createElement("div");
+        cite.className = "cite";
+        cite.textContent = `[${c.citation_id}] ${c.source_file} - ${c.section_title} (cos=${c.cosine_score}, bm25=${c.bm25_score})`;
+        div.appendChild(cite);
+      });
+      messagesEl.appendChild(div);
+      div.scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function sendText(text) {
+      if (!text.trim()) return;
+      appendUser(text);
+      inputEl.value = "";
+      sendBtn.disabled = true;
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, message: text })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = data.message || (typeof data.detail === "string" ? data.detail : `请求异常（HTTP ${res.status}）`);
+          appendBot({ answer: msg, fallback_mode: "error", grounded: false, guardrail: { category: "validation_error" }, latency_ms: 0, request_id: data.request_id || "-", citations: [] });
+          return;
+        }
+        appendBot(data);
+      } catch (err) {
+        appendBot({ answer: "网络请求失败：" + err, fallback_mode: "error", grounded: false, guardrail: { category: "network_error" }, latency_ms: 0, request_id: "-", citations: [] });
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    document.getElementById("chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendText(inputEl.value);
+    });
+  </script>
+</body>
+</html>
