@@ -1,0 +1,82 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.17">
+  <diagram id="whuh-agent-arch-6layer" name="六层全链路架构图">
+    <mxGraphModel adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="武汉协和医院（主院区）智能客服 Agent 六层全链路架构图" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="120" y="10" width="840" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="l1" value="① 交互层" style="swimlane;horizontal=0;startSize=116;fillColor=#F8FAFC;strokeColor=#CBD5E1;fontSize=14;fontStyle=1;fontColor=#1E293B;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="56" width="1020" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="user" value="院内 / 院外用户&lt;br&gt;&lt;small&gt;患者 · 家属 · 陪护 · 评委&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#ECFDF5;strokeColor=#34D399;" vertex="1" parent="l1">
+          <mxGeometry x="136" y="18" width="184" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="ui_chat" value="智能对话主区（左栏）&lt;br&gt;&lt;small&gt;Markdown 楼层表 · [1][2] 引用 · 演示按钮 · 授权弹窗&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#EFF6FF;strokeColor=#60A5FA;" vertex="1" parent="l1">
+          <mxGeometry x="376" y="18" width="300" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="ui_trace" value="可解释性轨迹面板（右栏）&lt;br&gt;&lt;small&gt;护栏状态 · 意图路由 · 工具入出参 · RAG 分数 · JSONL&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#EFF6FF;strokeColor=#60A5FA;" vertex="1" parent="l1">
+          <mxGeometry x="704" y="18" width="296" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="l2" value="② 接入层" style="swimlane;horizontal=0;startSize=116;fillColor=#F0F9FF;strokeColor=#7DD3FC;fontSize=14;fontStyle=1;fontColor=#0C4A6E;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="182" width="1020" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="gateway" value="FastAPI 双模式接口网关&lt;br&gt;&lt;small&gt;POST /api/chat · /api/chat/stream (SSE) · /health · /api/auth&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#38BDF8;" vertex="1" parent="l2">
+          <mxGeometry x="136" y="18" width="460" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="session" value="多轮会话与槽位管理（SessionStore）&lt;br&gt;&lt;small&gt;&amp;ge;3 轮上下文 · 槽位增量合并 · 模拟授权态绑定&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#60A5FA;" vertex="1" parent="l2">
+          <mxGeometry x="652" y="18" width="348" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="l3" value="③ 编排层" style="swimlane;horizontal=0;startSize=116;fillColor=#EFF6FF;strokeColor=#93C5FD;fontSize=14;fontStyle=1;fontColor=#1E3A8A;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="308" width="1020" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="router" value="显式意图路由 Router&lt;br&gt;&lt;small&gt;4 类意图 · 子任务拆解 · 域裁剪&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFBEB;strokeColor=#F59E0B;" vertex="1" parent="l3">
+          <mxGeometry x="136" y="18" width="230" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="orch" value="原生 ToolLoop 编排器&lt;br&gt;&lt;small&gt;多步串联 · 缺槽温和追问 · 超时重试&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#2563EB;" vertex="1" parent="l3">
+          <mxGeometry x="438" y="18" width="256" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="llm" value="DeepSeek LLM / 离线降级&lt;br&gt;&lt;small&gt;OpenAI SDK · 断网本地确定性兜底&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F1F5F9;strokeColor=#94A3B8;" vertex="1" parent="l3">
+          <mxGeometry x="760" y="18" width="240" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="l4" value="④ 能力层" style="swimlane;horizontal=0;startSize=116;fillColor=#F0FDF4;strokeColor=#86EFAC;fontSize=14;fontStyle=1;fontColor=#14532D;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="434" width="1020" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="tool_rag" value="混合 RAG 检索工具&lt;br&gt;&lt;small&gt;bge-small + BM25 + RRF + 阈值&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FFFFFF;strokeColor=#22C55E;" vertex="1" parent="l4">
+          <mxGeometry x="136" y="18" width="204" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="tool_svc" value="导航 / 科室 / 号源工具&lt;br&gt;&lt;small&gt;楼层表 · 跨院区提醒 · 7 天号源&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FFFFFF;strokeColor=#22C55E;" vertex="1" parent="l4">
+          <mxGeometry x="356" y="18" width="204" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="tool_auth" value="模拟授权与卡 / 报告&lt;br&gt;&lt;small&gt;L2 硬鉴权 · 虚拟卡 · 指标指引&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FFF7ED;strokeColor=#FB923C;" vertex="1" parent="l4">
+          <mxGeometry x="576" y="18" width="204" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="guard" value="三层安全护栏与 PII 脱敏&lt;br&gt;&lt;small&gt;急症/越权/诊断拦截 · 输出免责&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FEF2F2;strokeColor=#EF4444;" vertex="1" parent="l4">
+          <mxGeometry x="796" y="18" width="204" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="l5" value="⑤ 数据层" style="swimlane;horizontal=0;startSize=116;fillColor=#F5F3FF;strokeColor=#C4B5FD;fontSize=14;fontStyle=1;fontColor=#4C1D95;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="560" width="1020" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="db_kb" value="公开知识库与 ChromaDB / BM25&lt;br&gt;&lt;small&gt;&amp;ge;30 篇主院区公开文档 · 4 格式 · 100+ FAQ&lt;/small&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=10;fontSize=13;fillColor=#FFFFFF;strokeColor=#8B5CF6;" vertex="1" parent="l5">
+          <mxGeometry x="136" y="16" width="416" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="db_sql" value="SQLite 动态演示与会话库（WAL）&lt;br&gt;&lt;small&gt;楼层导航 · 科室 · 滚动 7 天号源 · 虚拟卡 · 会话&lt;/small&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=10;fontSize=13;fillColor=#FFFFFF;strokeColor=#8B5CF6;" vertex="1" parent="l5">
+          <mxGeometry x="584" y="16" width="416" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="l6" value="⑥ 基础设施层" style="swimlane;horizontal=0;startSize=116;fillColor=#F8FAFC;strokeColor=#94A3B8;fontSize=14;fontStyle=1;fontColor=#0F172A;html=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="686" width="1020" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="infra_dock" value="Docker 单容器与冷启动&lt;br&gt;&lt;small&gt;预打包 fastembed · 命名卷 · .env 注入&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FFFFFF;strokeColor=#64748B;" vertex="1" parent="l6">
+          <mxGeometry x="136" y="18" width="272" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="infra_log" value="全链路审计日志（Trace Log）&lt;br&gt;&lt;small&gt;logs/trace.jsonl · 意图/检索/工具/护栏&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FFFFFF;strokeColor=#64748B;" vertex="1" parent="l6">
+          <mxGeometry x="430" y="18" width="272" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="infra_eval" value="自动化评测与《数据来源清单》&lt;br&gt;&lt;small&gt;30+10 评测集 · 纯向量 vs 混合对比&lt;/small&gt;" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FFFFFF;strokeColor=#64748B;" vertex="1" parent="l6">
+          <mxGeometry x="724" y="18" width="276" height="60" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
