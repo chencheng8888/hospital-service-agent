@@ -24,10 +24,10 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # 大模型配置（OpenAI 兼容协议，默认 DeepSeek）
+    # 大模型配置（OpenAI 兼容协议，默认 DeepSeek-V4.1-Flash）
     llm_provider: str = "deepseek"
     llm_base_url: str = "https://api.deepseek.com"
-    llm_model: str = "deepseek-chat"
+    llm_model: str = "deepseek-flash"
     llm_api_key: str = ""
     llm_timeout_seconds: int = 30
 

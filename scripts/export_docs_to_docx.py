@@ -499,7 +499,7 @@ def build_cover_page(doc: Document, spec: DocExportSpec) -> None:
     set_table_full_width(sign_tbl, 14.4)
     sign_widths = [Cm(2.1), Cm(6.0), Cm(1.9), Cm(4.4)]
     sign_data = [
-        ("拟制人：", "陈城 (chencheng8888)", "时间：", "2026/12/29"),
+        ("拟制人：", "陈诚 (chencheng8888)", "时间：", "2026/12/29"),
         ("评审人：", "", "时间：", ""),
         ("批准人：", "", "时间：", ""),
     ]
@@ -1000,7 +1000,7 @@ def main() -> None:
                 "1.0",
                 "2026/12/29",
                 "初稿定版：对齐题 16 课程要求、18 页开题指导书及 6 节点架构拍板结果，按需求说明书规范模板完整编撰",
-                "陈城",
+                "陈诚",
             ),
             diagram_png=DIAGRAMS_DIR / "system-architecture.png",
             diagram_caption="图 5-1 武汉协和医院（主院区）智能客服 Agent 六层全链路架构图",
@@ -1017,7 +1017,7 @@ def main() -> None:
                 "1.0",
                 "2026/12/29",
                 "初稿定版：依据《01-需求说明书》及 6 节点架构拍板结果，按软件设计说明书模板完成概要设计、六大核心模块详细设计及系统可靠性设计",
-                "陈城",
+                "陈诚",
             ),
             diagram_png=DIAGRAMS_DIR / "system-overall-flow.png",
             diagram_caption="图 5-1 医院智能客服 Agent 系统功能整体流程图",
@@ -1034,7 +1034,7 @@ def main() -> None:
                 "1.0",
                 "2026/12/29",
                 "初稿定版，制定 6 天半天级 WBS 进度计划、10 项交付物映射、环境验证基线与风险预案，统一 RAG 余弦阈值口径为 0.65",
-                "陈城",
+                "陈诚",
             ),
         ),
     ]
