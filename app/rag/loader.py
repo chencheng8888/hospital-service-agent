@@ -8,6 +8,10 @@ from pathlib import Path
 import re
 
 from docx import Document as DocxDocument
+from docx.oxml.table import CT_Tbl
+from docx.oxml.text.paragraph import CT_P
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 from pypdf import PdfReader
 
 
@@ -72,24 +76,27 @@ def _load_manifest_map(manifest_path: Path) -> dict[str, tuple[str, str]]:
 
 
 def _extract_docx(path: Path) -> str:
-    """提取 Word 正文与表格，并保留 Heading 1-4 标题层级供下游标题切分器识别。"""
+    """按文档原始顺序提取 Word 段落与表格，保留 Heading 1-4 层级避免表格错归到最后一节。"""
     doc = DocxDocument(str(path))
     parts: list[str] = []
-    for para in doc.paragraphs:
-        text = para.text.strip()
-        if not text:
-            continue
-        style_name = (para.style.name if para.style else "") or ""
-        m = re.match(r"Heading\s+([1-4])", style_name, flags=re.IGNORECASE)
-        if m:
-            parts.append(f"{'#' * int(m.group(1))} {text}")
-        else:
-            parts.append(text)
-    for table in doc.tables:
-        for row in table.rows:
-            cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
-            if cells:
-                parts.append(" | ".join(cells))
+    for child in doc.element.body.iterchildren():
+        if isinstance(child, CT_P):
+            para = Paragraph(child, doc)
+            text = para.text.strip()
+            if not text:
+                continue
+            style_name = (para.style.name if para.style else "") or ""
+            m = re.match(r"Heading\s+([1-4])", style_name, flags=re.IGNORECASE)
+            if m:
+                parts.append(f"{'#' * int(m.group(1))} {text}")
+            else:
+                parts.append(text)
+        elif isinstance(child, CT_Tbl):
+            table = Table(child, doc)
+            for row in table.rows:
+                cells = [cell.text.strip() for cell in row.cells if cell.text.strip()]
+                if cells:
+                    parts.append(" | ".join(cells))
     return "\n".join(parts)
 
 

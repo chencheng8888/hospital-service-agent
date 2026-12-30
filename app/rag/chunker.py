@@ -131,15 +131,23 @@ def _recursive_split(text: str, chunk_size: int, chunk_overlap: int) -> list[str
 
 
 def _is_metadata_only_section(lines: list[str]) -> bool:
-    """判断段落是否仅包含顶层标题和 > 来源说明（无实质业务正文），避免产生空壳噪点切片。"""
-    for raw_line in lines:
-        s = raw_line.strip()
-        if not s:
-            continue
-        if HEADING_LINE_PATTERN.match(s) or s.startswith(">"):
-            continue
-        return False
-    return True
+    """判断段落是否仅包含顶层标题和来源元数据说明（兼容 Markdown `>` 与 docx/pdf `来源：`），避免空壳噪点切片。"""
+    non_empty = [raw_line.strip() for raw_line in lines if raw_line.strip()]
+    if not non_empty:
+        return True
+    if all(HEADING_LINE_PATTERN.match(s) or s.startswith(">") for s in non_empty):
+        return True
+    # docx/pdf 顶部单 `#` 标题 + `来源：` 元数据说明（容忍 PDF 标题自动折行）
+    if re.match(r"^#\s+", non_empty[0]):
+        tail_lines = non_empty[1:]
+        body = "".join(tail_lines)
+        source_idx = body.find("来源：")
+        if source_idx == -1:
+            source_idx = body.find("来源:")
+        has_list_item = any(re.match(r"^(?:[-*]|\d+[.、])", line) for line in tail_lines)
+        if 0 <= source_idx <= 40 and not has_list_item:
+            return True
+    return False
 
 
 def _split_by_headings(content: str, fallback_title: str) -> list[tuple[str, str]]:
