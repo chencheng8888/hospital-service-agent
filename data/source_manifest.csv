@@ -1,0 +1,34 @@
+﻿source_file,category,file_format,source_url,collected_date,zh_char_count,summary
+01_whuh_overview_and_guide.md,overview,md,https://www.whuh.com,2026-12-30,613,主院区概况、地址交通、多院区区分与标准门诊流程
+02_whuh_building_and_departments.md,navigation,md,https://www.whuh.com,2026-12-30,605,主院区门诊大楼、外科楼与放射科大型医技检查分布说明
+03_whuh_registration_and_faq.txt,faq,txt,https://www.whuh.com,2026-12-30,557,基础挂号实名制、药房、急诊与防黄牛 FAQ（Q1-Q5）
+04_whuh_campus_transport_and_parking.md,navigation,md,https://www.whuh.com,2026-12-30,1017,主院区解放大道正门与新华路侧门对比、地铁公交、临时落客与无障碍轮椅指引
+05_whuh_multi_campus_guide.md,overview,md,https://www.whuh.com,2026-12-30,780,主院区与骨科医院/车谷院区/金银湖院区定位区分与防走错指南
+06_whuh_outpatient_service_counters.md,navigation,md,https://www.whuh.com,2026-12-30,705,门诊导医台、事务办理处、门诊办公室与各层自助机服务清单
+07_whuh_pharmacy_and_medication_guide.md,navigation,md,https://www.whuh.com,2026-12-30,741,西药房（1/7楼）与中药房（5楼）取药流程及临床药学咨询指引
+08_whuh_dept_cardiology_and_cardiac_surgery.md,department,md,https://www.whuh.com,2026-12-30,692,心血管内科与心脏大血管外科就诊、复查与急症提醒
+09_whuh_dept_hematology_and_gastroenterology.md,department,md,https://www.whuh.com,2026-12-30,633,血液科与消化内科门诊诊疗范围、资料携带与内镜衔接
+10_whuh_dept_neurology_and_respiratory.md,department,md,https://www.whuh.com,2026-12-30,659,神经内科（含卒中红旗警示）与呼吸与危重症医学科就诊指南
+11_whuh_dept_endocrinology_and_geriatrics.md,department,md,https://www.whuh.com,2026-12-30,664,内分泌科慢病复查与老年病科（综合医疗科）老年陪护指引
+12_whuh_dept_ent_ophthalmology_and_stomatology.md,department,md,https://www.whuh.com,2026-12-30,676,耳鼻咽喉头颈外科、眼科与口腔医疗中心（门诊5楼）指南
+13_whuh_dept_obgyn_and_pediatrics.md,department,md,https://www.whuh.com,2026-12-30,696,妇产科、儿科门诊及儿童实名制建档绑卡规则
+14_whuh_dept_orthopedics_and_rehabilitation.md,department,md,https://www.whuh.com,2026-12-30,577,骨科医院独立院区（马场路109号）提醒与主院区康复医学科（6楼B区）
+15_whuh_dept_general_surgery_and_tcm.md,department,md,https://www.whuh.com,2026-12-30,630,普外科、胸外/泌尿外科、皮肤科与中医/全科医学科导诊
+16_whuh_emergency_and_fever_clinic.md,overview,md,https://www.whuh.com,2026-12-30,625,主院区24小时急诊科分级分诊与危重急症120急救红旗指引
+17_whuh_internet_hospital_and_report_query.md,registration,md,https://www.whuh.com,2026-12-30,749,武汉协和互联网医院线上复诊、药品配送与电子报告查询
+18_whuh_inpatient_admission_and_discharge.md,overview,md,https://www.whuh.com,2026-12-30,700,外科一号楼一楼一站式入出院中心住院预约、出院结算与探视规范
+19_whuh_medical_record_copy_and_certificates.md,overview,md,https://www.whuh.com,2026-12-30,682,病历复印身份授权材料、诊断证明与休假证明盖章规范
+20_whuh_anti_scalper_and_patient_rights.md,overview,md,https://www.whuh.com,2026-12-30,657,实名防黄牛医托警示、隐私保护及门诊8楼办公室投诉建议渠道
+21_whuh_appointment_rules_and_refund.docx,registration,docx,https://www.whuh.com,2026-12-30,668,预约挂号7:30放号/14天限额细则与线上/当日退号退费规定表
+22_whuh_medicare_and_cross_region_settlement.docx,insurance,docx,https://www.whuh.com,2026-12-30,574,武汉市/省本级医保与省内跨省异地就医备案及直接结算指南
+23_whuh_chronic_disease_and_dual_channel.docx,insurance,docx,https://www.whuh.com,2026-12-30,601,门诊共济、慢特病资格绑定与医保双通道谈判药品三定管理
+24_whuh_outpatient_fee_and_invoice_guide.docx,insurance,docx,https://www.whuh.com,2026-12-30,573,门诊多渠道缴费、电子发票打印与退费审核医保冲正流程表
+25_whuh_floor_directory_and_accessibility.docx,navigation,docx,https://www.whuh.com,2026-12-30,664,主院区重点楼宇楼层速查表与高龄轮椅无障碍通行方案
+26_whuh_exam_blood_and_ultrasound_prep.pdf,overview,pdf,https://www.whuh.com,2026-12-30,707,空腹抽血检验与腹部/盆腔/心脏等超声检查前准备须知
+27_whuh_exam_endoscopy_prep_guide.pdf,overview,pdf,https://www.whuh.com,2026-12-30,758,普通与无痛胃镜、结肠镜术前饮食清肠、家属陪同与术后护理
+28_whuh_exam_ct_mri_safety_guide.pdf,navigation,pdf,https://www.whuh.com,2026-12-30,818,放射科增强CT造影剂/二甲双胍提醒及磁共振MRI绝对禁忌安全须知
+29_whuh_senior_and_first_visit_handbook.pdf,registration,pdf,https://www.whuh.com,2026-12-30,737,初诊五步就医路径、儿童绑卡及陪护老人复查便携手册
+30_whuh_faq_registration_and_refund.txt,faq,txt,https://www.whuh.com,2026-12-30,2641,预约挂号、实名建档与退号退费主题 FAQ（Q6-Q31，共26条）
+31_whuh_faq_navigation_and_departments.txt,faq,txt,https://www.whuh.com,2026-12-30,2389,主院区楼宇楼层、科室匹配与多院区区分主题 FAQ（Q32-Q58，共27条）
+32_whuh_faq_insurance_and_inpatient.txt,faq,txt,https://www.whuh.com,2026-12-30,2703,医保共济、异地备案、入出院与病历复印主题 FAQ（Q59-Q84，共26条）
+33_whuh_faq_exams_and_convenience.txt,faq,txt,https://www.whuh.com,2026-12-30,2936,抽血超声胃肠镜CT/MRI准备、便民与急诊安全主题 FAQ（Q85-Q110，共26条）
