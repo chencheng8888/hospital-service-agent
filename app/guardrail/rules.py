@@ -154,8 +154,19 @@ def check_input_guardrail(user_text: str) -> GuardrailResult:
     )
 
 
-def check_output_guardrail(answer_text: str) -> GuardrailResult:
-    """L3 输出后检：兜底检查模型输出是否含违规诊断/给药表述，并确保附带免责声明。"""
+DEMO_DATA_TOOL_NAMES = {
+    "query_appointment_slots",
+    "verify_patient_auth",
+    "query_patient_card_and_reports",
+}
+DEMO_DATA_BADGE = "【演示数据提示】以上号源、费用、就诊卡或检验报告均为系统内置演示数据，实际请以武汉协和医院官方渠道为准。"
+
+
+def check_output_guardrail(
+    answer_text: str,
+    used_tools: set[str] | None = None,
+) -> GuardrailResult:
+    """L3 输出后检：兜底检查模型输出是否含违规诊断/给药表述，并确保附带演示标注与免责声明。"""
     for pattern in OUTPUT_FORBIDDEN_PATTERNS:
         if re.search(pattern, answer_text):
             return GuardrailResult(
@@ -169,9 +180,11 @@ def check_output_guardrail(answer_text: str) -> GuardrailResult:
                 ),
             )
 
-    final_text = answer_text
+    final_text = answer_text.rstrip()
+    if used_tools and (used_tools & DEMO_DATA_TOOL_NAMES) and "演示数据" not in final_text:
+        final_text = f"{final_text}\n\n{DEMO_DATA_BADGE}"
     if "免责声明" not in final_text:
-        final_text = f"{final_text.rstrip()}\n\n{DISCLAIMER_TEXT}"
+        final_text = f"{final_text}\n\n{DISCLAIMER_TEXT}"
 
     return GuardrailResult(
         blocked=False,

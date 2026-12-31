@@ -1,10 +1,9 @@
-"""FastAPI 应用入口（Day 1 最小可运行闭环：提问 → 脱敏与护栏 → 混合检索 → 在线/离线回答 → JSONL 留痕）。"""
+"""FastAPI 应用入口（Day 3：接入 SQLite 动态演示库、6 工具、显式意图路由与原生 ToolLoop 编排器）。"""
 
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from pathlib import Path
-import time
 from typing import Any
 from uuid import uuid4
 
@@ -13,16 +12,16 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
+from app.agent.orchestrator import AgentOrchestrator
+from app.agent.router import IntentRouter
 from app.core.config import Settings, get_settings
 from app.core.llm import FallbackMode, LLMClient
 from app.core.logger import TraceLogger
-from app.guardrail.rules import (
-    GuardrailCategory,
-    check_input_guardrail,
-    check_output_guardrail,
-)
+from app.db.demo_db import DemoDatabase
+from app.guardrail.rules import GuardrailCategory
 from app.rag.retriever import KnowledgeRetriever, index_corpus
 from app.session.store import SessionStore
+from app.tools.registry import ToolRegistry
 
 
 class ChatRequest(BaseModel):
@@ -62,7 +61,7 @@ class CitationItem(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    """同步问答结构化响应。"""
+    """同步问答结构化响应（兼容 Day 1 字段并扩展 Day 3 路由、槽位与工具轨迹）。"""
 
     request_id: str
     session_id: str
@@ -70,6 +69,9 @@ class ChatResponse(BaseModel):
     grounded: bool
     fallback_mode: FallbackMode
     guardrail: GuardrailInfo
+    router: dict[str, Any] | None = None
+    slots: dict[str, Any] = Field(default_factory=dict)
+    tool_calls: list[dict[str, Any]] = Field(default_factory=list)
     citations: list[CitationItem]
     latency_ms: int
 
@@ -79,14 +81,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     cfg = settings or get_settings()
     static_index = Path(__file__).resolve().parent / "static" / "index.html"
 
+    demo_db = DemoDatabase(cfg.resolve_path(cfg.sqlite_db_path))
     retriever = KnowledgeRetriever.from_settings(cfg)
     llm_client = LLMClient(cfg)
-    session_store = SessionStore()
+    session_store = SessionStore(db=demo_db)
     trace_logger = TraceLogger(cfg.resolve_path(cfg.log_dir))
+    registry = ToolRegistry(retriever=retriever, db=demo_db, session_store=session_store)
+    intent_router = IntentRouter(llm_client=llm_client)
+    orchestrator = AgentOrchestrator(
+        llm_client=llm_client,
+        router=intent_router,
+        registry=registry,
+        session_store=session_store,
+        max_steps=5,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        # 首次冷启动如尚未建库或 BM25 索引缺失，则自动重建；随后预热常驻向量模型与分词器
+        # 启动时幂等初始化 SQLite 7 表并滚动刷新 T+0..T+6 演示号源；若知识库未就绪则自动构建并预热模型
+        demo_db.init_db()
         if not retriever.is_ready():
             index_corpus(cfg, retriever)
         retriever.warmup()
@@ -94,9 +107,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="医院智能客服 Agent（武汉协和医院主院区）",
-        version="0.1.0",
+        version="0.3.0",
         lifespan=lifespan,
     )
+    app.state.demo_db = demo_db
+    app.state.session_store = session_store
+    app.state.registry = registry
+    app.state.orchestrator = orchestrator
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -137,117 +154,57 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "status": "ok",
             "kb_chunks": retriever.count(),
+            "db_ready": demo_db.is_ready(),
+            "llm_configured": cfg.has_valid_llm_key,
             "embedding_backend": cfg.embedding_backend,
             "fallback_mode": llm_client.fallback_mode,
         }
 
     @app.post("/api/chat", response_model=ChatResponse)
     def chat(req: ChatRequest) -> ChatResponse:
-        started = time.perf_counter()
         request_id = f"req-{uuid4().hex[:12]}"
-        session = session_store.get_or_create(req.session_id)
+        result = orchestrator.run(user_text=req.message, session_id=req.session_id)
 
-        # 步骤 1：L1 确定性输入安全护栏（先掩码脱敏真实 PII，再按红线拦截）
-        in_guard = check_input_guardrail(req.message)
-        masked_input = in_guard.masked_input or req.message
-        if in_guard.blocked:
-            final_answer = in_guard.response_text or ""
-            total_latency_ms = int((time.perf_counter() - started) * 1000)
-            session.append_turn("user", masked_input)
-            session.append_turn("assistant", final_answer)
-            trace_logger.record(
-                {
-                    "request_id": request_id,
-                    "session_id": req.session_id,
-                    "user_input_masked": masked_input,
-                    "pii_redacted": in_guard.pii_redacted,
-                    "guardrail_input": in_guard.to_dict(),
-                    "guardrail_output": {"blocked": False, "category": "passed", "reason": "L1短路拦截"},
-                    "retrieval_mode": None,
-                    "max_cosine_score": 0.0,
-                    "exact_term_rescued": False,
-                    "grounded": False,
-                    "retrieved_chunks": [],
-                    "fallback_mode": llm_client.fallback_mode,
-                    "llm_error": None,
-                    "final_answer": final_answer,
-                    "total_latency_ms": total_latency_ms,
-                }
-            )
-            return ChatResponse(
-                request_id=request_id,
-                session_id=req.session_id,
-                answer=final_answer,
-                grounded=False,
-                fallback_mode=llm_client.fallback_mode,
-                guardrail=GuardrailInfo(**in_guard.to_dict()),
-                citations=[],
-                latency_ms=total_latency_ms,
-            )
+        router_dict = result.router.model_dump() if result.router is not None else None
+        tool_call_dicts = [rec.to_trace_dict() for rec in result.tool_calls]
+        active_guardrail = result.guardrail_input if result.guardrail_input.blocked else result.guardrail_output
 
-        # 步骤 2：混合 RAG 检索与置信度阈值门控（下游全链路仅使用脱敏后输入）
-        retrieval = retriever.search(masked_input, top_k=cfg.rag_top_k)
-
-        # 步骤 3：在线 DeepSeek 生成或本地离线降级生成
-        gen = llm_client.generate_rag_answer(
-            user_query=masked_input,
-            retrieval=retrieval,
-            history=session.history,
-        )
-
-        # 步骤 4：L3 输出合规后检与强制免责声明；若被安全替换则清空引用避免图文脱节
-        out_guard = check_output_guardrail(gen.answer)
-        final_answer = out_guard.response_text or gen.answer
-        effective_grounded = retrieval.grounded and (not out_guard.blocked)
-        total_latency_ms = int((time.perf_counter() - started) * 1000)
-
-        citations = [
-            CitationItem(
-                citation_id=h.citation_id,
-                source_file=h.source_file,
-                source_url=h.source_url,
-                section_title=h.section_title,
-                snippet=h.content,
-                cosine_score=round(h.cosine_score, 4),
-                bm25_score=round(h.bm25_score, 4),
-                rrf_score=round(h.rrf_score, 6),
-            )
-            for h in (retrieval.hits if effective_grounded else [])
-        ]
-
-        session.append_turn("user", masked_input)
-        session.append_turn("assistant", final_answer)
-
-        # 步骤 5：全链路 JSONL 留痕（字段严格对齐设计说明书 §6.5.3）
+        # 全链路 JSONL 留痕（完整覆盖设计说明书 §6.5.3 字段契约）
         trace_logger.record(
             {
                 "request_id": request_id,
                 "session_id": req.session_id,
-                "user_input_masked": masked_input,
-                "pii_redacted": in_guard.pii_redacted,
-                "guardrail_input": in_guard.to_dict(),
-                "guardrail_output": out_guard.to_dict(),
-                "retrieval_mode": retrieval.retrieval_mode,
-                "max_cosine_score": round(retrieval.max_cosine_score, 4),
-                "exact_term_rescued": retrieval.exact_term_rescued,
-                "grounded": effective_grounded,
-                "retrieved_chunks": retrieval.to_trace_chunks(),
-                "fallback_mode": gen.fallback_mode,
-                "llm_error": gen.error,
-                "final_answer": final_answer,
-                "total_latency_ms": total_latency_ms,
+                "user_input_masked": result.masked_input,
+                "pii_redacted": result.pii_redacted,
+                "guardrail_input": result.guardrail_input.to_dict(),
+                "router": router_dict,
+                "slots": result.slots,
+                "tool_calls": tool_call_dicts,
+                "guardrail_output": result.guardrail_output.to_dict(),
+                "retrieval_mode": result.retrieval_mode,
+                "max_cosine_score": round(result.max_cosine_score, 4),
+                "exact_term_rescued": result.exact_term_rescued,
+                "grounded": result.grounded,
+                "retrieved_chunks": result.retrieved_chunks,
+                "fallback_mode": result.fallback_mode,
+                "llm_error": result.llm_error,
+                "final_answer": result.answer,
+                "total_latency_ms": result.total_latency_ms,
             }
         )
 
         return ChatResponse(
             request_id=request_id,
             session_id=req.session_id,
-            answer=final_answer,
-            grounded=effective_grounded,
-            fallback_mode=gen.fallback_mode,
-            guardrail=GuardrailInfo(**out_guard.to_dict()),
-            citations=citations,
-            latency_ms=total_latency_ms,
+            answer=result.answer,
+            grounded=result.grounded,
+            fallback_mode=result.fallback_mode,
+            guardrail=GuardrailInfo(**active_guardrail.to_dict()),
+            router=router_dict,
+            slots=result.slots,
+            tool_calls=tool_call_dicts,
+            citations=[CitationItem(**c) for c in result.citations],
+            latency_ms=result.total_latency_ms,
         )
 
     return app
